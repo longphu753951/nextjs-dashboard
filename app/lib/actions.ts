@@ -4,6 +4,8 @@ import { z } from 'zod';
 import postgres from "postgres";
 import {revalidatePath} from "next/cache";
 import {redirect} from "next/navigation";
+import {signIn} from "@/auth";
+import { AuthError } from 'next-auth';
 
 const sql = postgres(process.env.POSTGRES_URL!, { ssl: 'require' });
 
@@ -102,8 +104,20 @@ export async function deleteInvoice(id: string) {
 }
 
 export async function authenticate(
-    prevState: string | undefined,
+    prevState: "Invalid credentials." | "Something went wrong." | null | undefined,
     formData: FormData
 ) {
-    //TO DO: READ THIS ARTICLE: https://nextjs.org/learn/dashboard-app/adding-authentication#updating-the-login-form
+    try {
+        await signIn('credentials', formData);
+    } catch (e) {
+        if (e instanceof AuthError) {
+            switch (e.type) {
+                case 'CredentialsSignin':
+                    return 'Invalid credentials.';
+                default:
+                    return 'Something went wrong.';
+            }
+        }
+        throw e;
+    }
 }
